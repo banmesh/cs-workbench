@@ -1,0 +1,38 @@
+services:
+  workbench:
+    build: .
+    restart: unless-stopped
+    environment:
+      DISABLE_ONLINE_API: "true"
+      COLLECTIONS: crowdsecurity/nginx
+      BASE_URL: https://${WB_HOST}
+      OIDC_ISSUER: ${OIDC_ISSUER}
+      OIDC_CLIENT_ID: ${OIDC_CLIENT_ID}
+      OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET}
+      ALLOWED_GROUP: ${ALLOWED_GROUP}
+      AI_URL: ${AI_URL:-}
+      AI_MODEL: ${AI_MODEL:-}
+      AI_API_KEY: ${AI_API_KEY:-}
+    volumes:
+      - config:/etc/crowdsec
+      - data:/var/lib/crowdsec/data
+      - workbench:/var/lib/workbench
+    networks: [wb-proxy]
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=wb-proxy
+      - traefik.http.routers.wb.rule=Host(`${WB_HOST}`)
+      - traefik.http.routers.wb.entrypoints=websecure
+      - traefik.http.routers.wb.tls=true
+      - traefik.http.routers.wb.middlewares=wb-ip
+      - traefik.http.middlewares.wb-ip.ipallowlist.sourcerange=${VPN_CIDR}
+      - traefik.http.services.wb.loadbalancer.server.port=8081
+
+volumes:
+  config:
+  data:
+  workbench:
+
+networks:
+  wb-proxy:
+    external: true

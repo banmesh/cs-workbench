@@ -1,0 +1,17 @@
+{{define "message"}}<pre>{{.}}</pre>{{end}}
+
+{{define "status"}}{{if .Pass}}{{if deref .Pass}}PASS{{else}}FAIL{{end}}{{else}}run{{end}}{{end}}
+
+{{define "result"}}
+<p>{{template "status" .R}} · rev {{.R.Rev}}{{if .R.Missing}} · missing: {{range .R.Missing}}{{.}} {{end}}{{end}}</p>
+<pre>{{.R.Output}}{{if .R.Error}}
+ERROR: {{.R.Error}}{{end}}</pre>
+{{if .AI}}<form hx-post="/ai" hx-target="#answer" hx-disabled-elt="find button">
+<input type="hidden" name="id" value="{{.R.ID}}"><button>Ask AI about this result</button></form>
+<div id="answer"></div>{{end}}
+{{end}}
+
+{{define "summary"}}
+<p>{{.Title}}</p>
+<ul>{{range .Results}}<li><a href="#" hx-get="/results/{{.ID}}" hx-target="#result">{{template "status" .}}: {{.Line}}</a></li>{{end}}</ul>
+{{end}}

@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="htmx-config" content='{"includeIndicatorStyles":false,"allowEval":false}'>
+<title>CrowdSec Workbench</title>
+<link rel="stylesheet" href="/static/app.css">
+<script src="/static/htmx.min.js"></script>
+</head>
+<body hx-headers='{"X-CSRF-Token":"{{.CSRF}}"}'>
+<h1>CrowdSec Workbench</h1>
+
+<h2>Test a log line</h2>
+<form hx-post="/explain" hx-target="#result">
+  <label>Type <input name="type" value="nginx" required></label>
+  <textarea name="line" rows="3" required></textarea>
+  <button>Explain</button>
+</form>
+
+<h2>Edit</h2>
+<ul>
+{{range .Parsers}}<li><a href="/?kind=parser&name={{.}}">parser: {{.}}</a></li>{{end}}
+{{range .Scenarios}}<li><a href="/?kind=scenario&name={{.}}">scenario: {{.}}</a></li>{{end}}
+</ul>
+<form hx-post="/save" hx-target="#result">
+  <select name="kind">
+    <option value="parser">parser</option>
+    <option value="scenario" {{if eq .Kind "scenario"}}selected{{end}}>scenario</option>
+  </select>
+  <input name="name" value="{{.Name}}" placeholder="my-parser.yaml" required>
+  <textarea name="content" rows="18" spellcheck="false" required>{{.Content}}</textarea>
+  <button>Save and validate</button>
+  <button type="button" hx-post="/reload" hx-target="#result">Reload CrowdSec</button>
+</form>
+
+<h2>Result</h2>
+<div id="result"></div>
+
+<h2>Test cases</h2>
+<form hx-post="/cases" hx-target="#result">
+  <label>Type <input name="type" value="nginx" required></label>
+  <textarea name="line" rows="3" placeholder="log line" required></textarea>
+  <input name="expect" placeholder="expected names, comma separated" size="50" required>
+  <button>Add case</button>
+</form>
+<button hx-post="/cases/run" hx-target="#result" hx-disabled-elt="this">Run all cases</button>
+<ul>
+{{range .Cases}}<li><code>{{.Line}}</code> → {{range .Expect}}{{.}} {{end}}
+  <button hx-post="/cases/delete" hx-vals='{"id":"{{.ID}}"}' hx-target="#result" hx-confirm="Delete this case?">Delete</button></li>{{end}}
+</ul>
+
+<h2>History</h2>
+<p><a href="/results.jsonl">Download results.jsonl</a></p>
+<ul>
+{{range .History}}<li><a href="#" hx-get="/results/{{.ID}}" hx-target="#result">{{.Time.Format "2006-01-02 15:04:05"}} UTC · {{.Rev}} · {{.Line}}</a></li>{{end}}
+</ul>
+</body>
+</html>

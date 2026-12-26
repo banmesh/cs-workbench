@@ -1,0 +1,33 @@
+services:
+  workbench:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      DISABLE_ONLINE_API: "true"
+      COLLECTIONS: crowdsecurity/nginx
+      BASE_URL: https://${WB_HOST}
+      OIDC_ISSUER: ${OIDC_ISSUER}
+      OIDC_CLIENT_ID: ${OIDC_CLIENT_ID}
+      OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET}
+      ALLOWED_GROUP: ${ALLOWED_GROUP}
+      AI_URL: ${AI_URL:-}
+      AI_MODEL: ${AI_MODEL:-}
+      AI_API_KEY: ${AI_API_KEY:-}
+    volumes:
+      - config:/etc/crowdsec
+      - data:/var/lib/crowdsec/data
+      - workbench:/var/lib/workbench
+    networks:
+      - proxy
+
+volumes:
+  config:
+  data:
+  workbench:
+
+networks:
+  proxy:
+    name: proxy
+    external: true
